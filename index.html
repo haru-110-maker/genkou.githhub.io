@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#FAF9F5" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="原稿管理" />
+<title>原稿進行管理 ｜ Static Signal.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,400;1,500&family=Inconsolata:wght@400;600&display=swap" rel="stylesheet" />
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;height:100%;}
+  :root{
+    --paper:#FAF9F5; --ink:#17171B; --soft:#5A5A62; --line:#1B1B1F;
+    --hair:#DCD9CF; --panel:#FFFFFF; --signal:#BE2A3B; --shadow:rgba(20,20,25,.08);
+  }
+  body{background:var(--paper);color:var(--ink);
+    font-family:'Hiragino Kaku Gothic ProN','Hiragino Sans','Noto Sans JP',system-ui,sans-serif;}
+  #root{padding:26px 18px 48px;}
+  .wrap{max-width:780px;margin:0 auto;}
+
+  .mast{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;
+    border-bottom:2px solid var(--line);padding-bottom:14px;flex-wrap:wrap;}
+  .brand{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:500;
+    font-size:30px;line-height:1;}
+  .eyebrow{font-family:'Inconsolata',monospace;font-size:11px;letter-spacing:.22em;
+    text-transform:uppercase;color:var(--soft);margin:8px 0 6px;}
+  .proj{font-size:19px;font-weight:700;letter-spacing:.04em;background:transparent;border:none;
+    color:var(--ink);padding:0;min-width:60px;}
+  .proj:focus{outline:none;box-shadow:0 1.5px 0 var(--signal);}
+  .stats{font-family:'Inconsolata',monospace;text-align:right;line-height:1.5;}
+  .stats .big{font-size:24px;font-weight:600;}
+  .stats .sub{font-size:11px;color:var(--soft);letter-spacing:.06em;}
+  .bar{height:5px;background:var(--hair);border:1px solid var(--line);margin-top:7px;width:150px;position:relative;margin-left:auto;}
+  .bar i{position:absolute;inset:0;background:repeating-linear-gradient(-45deg,var(--ink) 0 2px,transparent 2px 4px);}
+
+  /* work tabs */
+  .tabs{display:flex;gap:2px;align-items:stretch;margin:16px 0 18px;overflow-x:auto;
+    border-bottom:1px solid var(--hair);scrollbar-width:thin;}
+  .tab{flex:none;border:none;background:transparent;cursor:pointer;font-size:13px;
+    color:var(--soft);padding:8px 14px;border-bottom:2px solid transparent;white-space:nowrap;
+    font-family:inherit;font-weight:600;}
+  .tab:hover{color:var(--ink);}
+  .tab.on{color:var(--ink);border-bottom-color:var(--signal);}
+  .tab.add{color:var(--soft);font-weight:400;padding:8px 12px;}
+  .tab.add:hover{color:var(--signal);}
+
+  .grid{border:1.5px solid var(--line);background:var(--panel);box-shadow:3px 3px 0 var(--shadow);}
+  .head{display:grid;grid-template-columns:1fr repeat(4,58px);border-bottom:1.5px solid var(--line);background:var(--paper);}
+  .h{padding:9px 6px 7px;text-align:center;border-left:1px solid var(--hair);}
+  .h:first-child{border-left:none;text-align:left;padding-left:14px;}
+  .h .hl{font-size:12px;font-weight:700;}
+  .h .hc{font-family:'Inconsolata',monospace;font-size:10px;color:var(--soft);margin-top:2px;}
+
+  .row{display:grid;grid-template-columns:1fr repeat(4,58px);border-top:1px solid var(--hair);align-items:stretch;}
+  .row:first-child{border-top:none;}
+  .row.done .name{color:var(--soft);}
+
+  .namecell{display:flex;align-items:center;gap:5px;padding:7px 8px 7px 6px;min-width:0;position:relative;}
+  .reorder{display:flex;flex-direction:column;flex:none;}
+  .rbtn{border:none;background:transparent;color:#BFBCB1;cursor:pointer;padding:0;line-height:0;height:13px;display:flex;align-items:center;}
+  .rbtn:hover:not(:disabled){color:var(--ink);}
+  .rbtn:disabled{opacity:.25;cursor:default;}
+  .idx{font-family:'Inconsolata',monospace;font-size:11px;color:var(--soft);flex:none;width:20px;text-align:right;}
+  .name{flex:1;min-width:0;border:none;background:transparent;font-size:14px;font-weight:600;color:var(--ink);padding:3px 2px;font-family:inherit;}
+  .name:focus{outline:none;box-shadow:0 1.5px 0 var(--signal);}
+  .meta{display:flex;align-items:center;gap:5px;flex:none;}
+  .pgin{width:34px;font-family:'Inconsolata',monospace;font-size:12px;text-align:center;border:1px solid var(--hair);background:var(--paper);padding:2px 0;color:var(--ink);}
+  .pgin:focus{outline:none;border-color:var(--signal);}
+  .pg{font-family:'Inconsolata',monospace;font-size:11px;color:var(--soft);white-space:nowrap;}
+  .del{border:none;background:transparent;color:#BFBCB1;cursor:pointer;padding:2px;display:flex;flex:none;line-height:0;}
+  .del:hover{color:var(--signal);}
+
+  .cells{display:contents;}
+  .cell{border-left:1px solid var(--hair);background:transparent;cursor:pointer;min-height:44px;position:relative;
+    display:flex;align-items:center;justify-content:center;padding:0;font-family:inherit;transition:background .12s;}
+  .cell:hover{background:rgba(190,42,59,.05);}
+  .cell.on{background-image:radial-gradient(var(--ink) 30%,transparent 32%);background-size:5px 5px;}
+  .cell:focus-visible{outline:2px solid var(--signal);outline-offset:-2px;}
+  .clabel{display:none;}
+  .fin{position:absolute;right:7px;top:50%;transform:translateY(-50%);font-family:'Cormorant Garamond',serif;font-style:italic;font-size:13px;color:var(--signal);pointer-events:none;}
+
+  .toolbar{margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;}
+  .btn{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);background:var(--panel);
+    color:var(--ink);font-size:13px;font-weight:600;padding:8px 14px;cursor:pointer;box-shadow:2px 2px 0 var(--shadow);font-family:inherit;}
+  .btn:hover{background:var(--ink);color:var(--paper);}
+  .btn:active{transform:translate(1px,1px);box-shadow:1px 1px 0 var(--shadow);}
+  .btn.ghost{box-shadow:none;border-color:var(--hair);color:var(--soft);}
+  .btn.ghost:hover{background:transparent;border-color:var(--signal);color:var(--signal);}
+
+  .confirm{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--soft);}
+  .cbtn{border:1px solid var(--line);background:transparent;font-size:11px;padding:3px 9px;cursor:pointer;font-family:inherit;}
+  .cbtn.warn{background:var(--signal);color:#fff;border-color:var(--signal);}
+
+  .foot{font-family:'Inconsolata',monospace;font-size:10.5px;color:var(--soft);letter-spacing:.05em;margin-top:18px;text-align:center;line-height:1.7;}
+
+  @media (max-width:560px){
+    #root{padding:20px 12px 40px;}
+    .head{display:none;}
+    .grid{box-shadow:2px 2px 0 var(--shadow);}
+    .row{display:block;padding:10px 10px 12px;border-top:1px solid var(--hair);}
+    .namecell{padding:0 0 9px;}
+    .reorder{flex-direction:row;gap:8px;margin-right:4px;}
+    .rbtn{height:24px;width:24px;justify-content:center;border:1px solid var(--hair);}
+    .cells{display:flex;gap:6px;}
+    .cell{flex:1;border:1px solid var(--hair);min-height:48px;flex-direction:column;gap:3px;border-radius:0;}
+    .cell.on{border-color:var(--ink);}
+    .clabel{display:block;font-size:10px;color:var(--soft);font-weight:600;}
+    .cell.on .clabel{color:var(--ink);}
+    .fin{right:10px;top:14px;transform:none;}
+  }
+  @media (prefers-reduced-motion:reduce){.cell,.btn{transition:none;}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+
+<script type="text/babel">
+const { useState, useEffect } = React;
+const KEY = "genkou-tracker:v2", KEY1 = "genkou-tracker:v1";
+
+const STAGES = [
+  { key: "name", label: "ネーム" },
+  { key: "draft", label: "下書き" },
+  { key: "lineart", label: "線画" },
+  { key: "finish", label: "仕上げ" },
+];
+const emptyStages = () => ({ name:false, draft:false, lineart:false, finish:false });
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const normScene = s => ({ id:s.id||uid(), title:s.title||"", pages:s.pages??1, stages:{...emptyStages(), ...(s.stages||{})} });
+
+const seedScenes = () => [
+  { id:uid(), title:"導入", pages:2, stages:{name:true,draft:true,lineart:true,finish:false} },
+  { id:uid(), title:"告白の場面", pages:3, stages:{name:true,draft:true,lineart:false,finish:false} },
+  { id:uid(), title:"回想", pages:2, stages:{name:true,draft:false,lineart:false,finish:false} },
+];
+const seedData = () => { const w={id:uid(),name:"MOE",scenes:seedScenes()}; return {works:[w],activeId:w.id}; };
+
+// storage: prefer Claude's window.storage, fall back to localStorage (GitHub Pages / standalone)
+const Store = {
+  async _read(k){
+    try{ if(window.storage&&window.storage.get){ const r=await window.storage.get(k); return r&&r.value?JSON.parse(r.value):null; } }catch(e){}
+    try{ const v=localStorage.getItem(k); return v?JSON.parse(v):null; }catch(e){ return null; }
+  },
+  async load(){
+    const d = await this._read(KEY);
+    if(d&&Array.isArray(d.works)) return d;
+    const v1 = await this._read(KEY1);
+    if(v1&&Array.isArray(v1.scenes)){ const w={id:uid(),name:v1.project||"MOE",scenes:v1.scenes.map(normScene)}; return {works:[w],activeId:w.id}; }
+    return seedData();
+  },
+  async save(d){
+    const s = JSON.stringify(d);
+    try{ if(window.storage&&window.storage.set){ await window.storage.set(KEY,s,false); return; } }catch(e){}
+    try{ localStorage.setItem(KEY,s); }catch(e){}
+  }
+};
+
+const Chevron = ({up}) => (
+  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+    {up ? <polyline points="18 15 12 9 6 15"/> : <polyline points="6 9 12 15 18 9"/>}
+  </svg>
+);
+const IconX = () => (
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+);
+
+function App(){
+  const [works, setWorks] = useState([]);
+  const [activeId, setActiveId] = useState(null);
+  const [loaded, setLoaded] = useState(false);
+  const [confirmScene, setConfirmScene] = useState(null);
+  const [confirmWork, setConfirmWork] = useState(false);
+
+  useEffect(()=>{ (async()=>{ const d=await Store.load(); setWorks(d.works); setActiveId(d.activeId||d.works[0].id); setLoaded(true); })(); },[]);
+  useEffect(()=>{ if(!loaded) return; const t=setTimeout(()=>Store.save({works,activeId}),350); return ()=>clearTimeout(t); },[works,activeId,loaded]);
+
+  if(!loaded) return <div className="wrap" style={{fontFamily:"Inconsolata,monospace",color:"var(--soft)",fontSize:12,padding:"40px 0"}}>読み込み中…</div>;
+
+  const active = works.find(w=>w.id===activeId) || works[0];
+  const scenes = active ? active.scenes : [];
+
+  const patchActive = fn => setWorks(prev => prev.map(w => w.id===active.id ? {...w, scenes:fn(w.scenes)} : w));
+
+  // derived page ranges
+  let cur = 1;
+  const ranges = scenes.map(s => {
+    const p = Math.max(0, Number(s.pages)||0);
+    if(p===0) return "—";
+    const a=cur, b=cur+p-1; cur+=p;
+    return a===b ? `p.${a}` : `p.${a}–${b}`;
+  });
+  const totalPages = scenes.reduce((a,s)=>a+Math.max(0,Number(s.pages)||0),0);
+  const totalCells = scenes.length*STAGES.length;
+  const doneCells = scenes.reduce((a,s)=>a+STAGES.reduce((b,st)=>b+(s.stages[st.key]?1:0),0),0);
+  const pct = totalCells ? Math.round(doneCells/totalCells*100) : 0;
+  const stageCounts = STAGES.map(st => scenes.filter(s=>s.stages[st.key]).length);
+
+  // scene ops
+  const toggle = (id,key)=>patchActive(ss=>ss.map(s=>s.id===id?{...s,stages:{...s.stages,[key]:!s.stages[key]}}:s));
+  const setTitle = (id,v)=>patchActive(ss=>ss.map(s=>s.id===id?{...s,title:v}:s));
+  const setPages = (id,v)=>patchActive(ss=>ss.map(s=>s.id===id?{...s,pages:v===""?"":Math.max(0,parseInt(v,10)||0)}:s));
+  const addScene = ()=>patchActive(ss=>[...ss,{id:uid(),title:`シーン${ss.length+1}`,pages:1,stages:emptyStages()}]);
+  const removeScene = id=>{ patchActive(ss=>ss.filter(s=>s.id!==id)); setConfirmScene(null); };
+  const move = (i,dir)=>patchActive(ss=>{ const j=i+dir; if(j<0||j>=ss.length) return ss; const n=[...ss]; [n[i],n[j]]=[n[j],n[i]]; return n; });
+
+  // work ops
+  const renameWork = v => setWorks(prev=>prev.map(w=>w.id===active.id?{...w,name:v}:w));
+  const addWork = ()=>{ const w={id:uid(),name:`作品${works.length+1}`,scenes:[{id:uid(),title:"シーン1",pages:1,stages:emptyStages()}]}; setWorks(prev=>[...prev,w]); setActiveId(w.id); };
+  const deleteWork = ()=>{ const rest=works.filter(w=>w.id!==active.id); const next=rest.length?rest:[ {...seedData().works[0]} ]; setWorks(next); setActiveId(next[0].id); setConfirmWork(false); };
+
+  return (
+    <div className="wrap">
+      <div className="mast">
+        <div>
+          <div className="brand">Static Signal.</div>
+          <div className="eyebrow">原稿進行管理 ／ Scene Tracker</div>
+          <input className="proj" value={active.name} onChange={e=>renameWork(e.target.value)} aria-label="作品名" spellCheck={false}/>
+        </div>
+        <div className="stats">
+          <div className="big">{pct}%</div>
+          <div className="sub">{doneCells} / {totalCells} 工程 ・ 全{totalPages}p</div>
+          <div className="bar"><i style={{width:pct+"%"}}/></div>
+        </div>
+      </div>
+
+      <div className="tabs">
+        {works.map(w=>(
+          <button key={w.id} className={"tab"+(w.id===active.id?" on":"")} onClick={()=>{setActiveId(w.id);setConfirmWork(false);}}>{w.name||"無題"}</button>
+        ))}
+        <button className="tab add" onClick={addWork} aria-label="作品を追加">＋ 作品</button>
+      </div>
+
+      <div className="grid">
+        <div className="head">
+          <div className="h"><div className="hl">シーン</div><div className="hc">{scenes.length} 件</div></div>
+          {STAGES.map((st,i)=>(<div className="h" key={st.key}><div className="hl">{st.label}</div><div className="hc">{stageCounts[i]}/{scenes.length}</div></div>))}
+        </div>
+
+        {scenes.map((s,idx)=>{
+          const allDone = STAGES.every(st=>s.stages[st.key]);
+          return (
+            <div className={"row"+(allDone?" done":"")} key={s.id}>
+              <div className="namecell">
+                <span className="reorder">
+                  <button className="rbtn" onClick={()=>move(idx,-1)} disabled={idx===0} aria-label="上へ"><Chevron up/></button>
+                  <button className="rbtn" onClick={()=>move(idx,1)} disabled={idx===scenes.length-1} aria-label="下へ"><Chevron/></button>
+                </span>
+                <span className="idx">{String(idx+1).padStart(2,"0")}</span>
+                <input className="name" value={s.title} onChange={e=>setTitle(s.id,e.target.value)} aria-label="シーン名" spellCheck={false}/>
+                <span className="meta">
+                  {confirmScene===s.id ? (
+                    <span className="confirm">削除？
+                      <button className="cbtn warn" onClick={()=>removeScene(s.id)}>はい</button>
+                      <button className="cbtn" onClick={()=>setConfirmScene(null)}>やめる</button>
+                    </span>
+                  ) : (
+                    <>
+                      <input className="pgin" value={s.pages} inputMode="numeric" onChange={e=>setPages(s.id,e.target.value)} onBlur={e=>{if(e.target.value==="")setPages(s.id,"0");}} aria-label="ページ数"/>
+                      <span className="pg">p</span>
+                      <span className="pg" style={{minWidth:54,textAlign:"right"}}>{ranges[idx]}</span>
+                      <button className="del" onClick={()=>setConfirmScene(s.id)} aria-label="削除"><IconX/></button>
+                    </>
+                  )}
+                </span>
+              </div>
+              <div className="cells">
+                {STAGES.map(st=>(
+                  <button key={st.key} className={"cell"+(s.stages[st.key]?" on":"")} onClick={()=>toggle(s.id,st.key)} aria-pressed={s.stages[st.key]} aria-label={st.label}>
+                    <span className="clabel">{st.label}</span>
+                  </button>
+                ))}
+              </div>
+              {allDone && <span className="fin">完</span>}
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="toolbar">
+        <button className="btn" onClick={addScene}>＋ シーンを追加</button>
+        {confirmWork ? (
+          <span className="confirm">「{active.name||"無題"}」を削除？
+            <button className="cbtn warn" onClick={deleteWork}>はい</button>
+            <button className="cbtn" onClick={()=>setConfirmWork(false)}>やめる</button>
+          </span>
+        ) : (
+          <button className="btn ghost" onClick={()=>setConfirmWork(true)}>この作品を削除</button>
+        )}
+      </div>
+
+      <div className="foot">
+        マスをタップ＝工程完了 ／ ▲▼で並べ替え ／ ページ数を変えると p.範囲は自動再計算<br/>
+        データはこの端末に自動保存されます
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
